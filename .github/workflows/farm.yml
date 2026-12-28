@@ -1,0 +1,29 @@
+name: flarelax-coin-farm
+
+on:
+  workflow_dispatch:
+    inputs:
+      rounds:
+        description: "Linkvertise rounds (each +4 coins, 5 min per round)"
+        default: "10"
+  schedule:
+    - cron: "23 */3 * * *"   # backup leg; primary trigger is cron-job.org
+
+concurrency:
+  group: flarelax-coin-farm
+  cancel-in-progress: false
+
+jobs:
+  farm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 70
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run farm
+        env:
+          FL_COOKIE: ${{ secrets.FL_COOKIE }}
+          ROUNDS: ${{ github.event.inputs.rounds || '10' }}
+        run: python3 farm.py
