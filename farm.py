@@ -41,15 +41,20 @@ def get(url, no_redirect=False):
 
 
 def balance():
-    st, _, body = get(BASE + "/dashboard/buy")
+    st, hdrs, body = get(BASE + "/dashboard/buy")
     m = re.search(r'"coins"\s*:\s*(\d+)', body)
+    if not m and "login" in (hdrs.get("Location") or "").lower():
+        print("WARN: session cookie looks expired (redirected to /login)", flush=True)
     return int(m.group(1)) if m else None
 
 
-def gen_link():
+def gen_link(waited=0):
     """Generate a Linkvertise task and decode its redeem URL."""
     st, hdrs, _ = get(BASE + "/api/earn/lv/gen?from=buy", no_redirect=True)
     loc = hdrs.get("Location") or hdrs.get("location") or ""
+    if "cooldown" in loc and waited < 6:
+        time.sleep(60)
+        return gen_link(waited + 1)
     if st not in (301, 302, 303, 307, 308):
         return None, f"gen status={st} loc={loc[:80]}"
     m = re.search(r"[?&]r=([A-Za-z0-9_\-=]+)", loc)
